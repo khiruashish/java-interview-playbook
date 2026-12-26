@@ -22,3 +22,9 @@ python3 -m venv .venv
 To add a question, write `### Your question?` and then the answer in a file under `docs/topics/`. It becomes a flashcard by itself. For a trap, use `!!! warning "Trap"` with the text indented by four spaces.
 
 Every push to `main` runs the Java checks, builds the site and publishes it to GitHub Pages.
+
+## Examples and explanations
+
+`docs/topics/` holds the short answers. `details/` holds the example and explanation for each question, matched by its heading, and the site build puts them together.
+
+`python3 tools/check_examples.py [topic]` runs every Java example (Java 25) and compares its output with the `// prints` comments. Blocks that start with `// not run` are skipped.

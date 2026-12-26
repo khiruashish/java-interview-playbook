@@ -3,7 +3,10 @@ import json
 import os
 import re
 from html import escape, unescape
+from textwrap import indent
 from urllib.parse import urljoin
+
+from mkdocs.exceptions import PluginError
 
 QUESTION = re.compile(r"^### .+\?$", re.M)
 HEADING = re.compile(r'<h([1-6]) id="([^"]+)">(.*?)(?:<a class="headerlink".*?</a>)?</h\1>', re.S)
@@ -22,7 +25,34 @@ def on_pre_build(config):
     cards.clear()
 
 
+def add_details(markdown, page, config):
+    """Puts details/<topic>.md under the matching questions as sections that open on click."""
+    name = os.path.basename(page.file.src_uri)
+    path = os.path.join(os.path.dirname(config["config_file_path"]), "details", name)
+    if not page.file.src_uri.startswith("topics/") or not os.path.exists(path):
+        return markdown
+    with open(path, encoding="utf-8") as f:
+        parts = re.split(r"^### ", f.read(), flags=re.M)[1:]
+    details = {}
+    for part in parts:
+        question, body = part.split("\n", 1)
+        if question.strip() in details:
+            raise PluginError(f"details/{name}: twice: {question}")
+        details[question.strip()] = body.strip()
+    out = []
+    for section in re.split(r"^(?=#{2,3} )", markdown, flags=re.M):
+        question = section.split("\n", 1)[0].removeprefix("### ").strip()
+        body = details.pop(question, None) if section.startswith("### ") else None
+        if body:
+            section = section.rstrip() + '\n\n??? example "Example and explanation"\n\n' + indent(body, "    ") + "\n\n"
+        out.append(section)
+    if details:
+        raise PluginError(f"details/{name}: no such question: {list(details)}")
+    return "".join(out)
+
+
 def on_page_markdown(markdown, page, config, files):
+    markdown = add_details(markdown, page, config)
     if "<!-- topic-grid -->" not in markdown:
         return markdown
     out = []
@@ -49,6 +79,7 @@ def on_page_content(html, page, config, files):
             continue
         end = found[i + 1].start() if i + 1 < len(found) else len(html)
         answer = html[h.end():end].strip()
+        answer = re.sub(r'<details class="example">.*?</details>', "", answer, flags=re.S)  # cards keep the short answer
         # Links were relative to the topic page; the deck is shown two levels below the site root.
         answer = re.sub(r'href="(?!https?:)([^"]+)"', lambda m: f'href="../../{urljoin(page.url, m[1])}"', answer)
         answer = re.sub(r' id="[^"]*"', "", answer)

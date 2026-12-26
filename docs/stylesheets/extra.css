@@ -86,3 +86,6 @@ button .pb-face--back .pb-topic { color: #ff9b66; }
   .pb-card, .pb-stack, .md-typeset a.pb-tile { transition: none; }
 }
 @media print { .pb-scene, .pb-deck { display: none; } }
+
+/* Example sections: same size as normal text on phones and close to it on desktop. */
+.md-typeset details.example { font-size: .74rem; }
