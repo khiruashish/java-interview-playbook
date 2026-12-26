@@ -1,0 +1,61 @@
+"""Builds the home page topic grid and the flashcard deck from the topic pages."""
+import json
+import os
+import re
+from html import escape, unescape
+from urllib.parse import urljoin
+
+QUESTION = re.compile(r"^### .+\?$", re.M)
+HEADING = re.compile(r'<h([1-6]) id="([^"]+)">(.*?)(?:<a class="headerlink".*?</a>)?</h\1>', re.S)
+
+GRID = [
+    ("Start here", ["java8-streams", "core-java", "collections-concurrency", "spring", "jpa-transactions",
+                    "microservices-kafka", "sql-oracle", "frontend-devops"]),
+    ("If the job asks for it", ["multithreading", "hibernate", "angular", "aws", "system-design",
+                                "data-structures", "servlets-jsp", "behavioural-and-scenarios"]),
+]
+cards = []
+
+
+def on_pre_build(config):
+    cards.clear()
+
+
+def on_page_markdown(markdown, page, config, files):
+    if "<!-- topic-grid -->" not in markdown:
+        return markdown
+    out = []
+    for heading, slugs in GRID:
+        out.append(f'<h2 id="{heading.lower().replace(" ", "-")}">{heading}</h2>\n<div class="pb-grid">')
+        for slug in slugs:
+            with open(os.path.join(config["docs_dir"], "topics", slug + ".md"), encoding="utf-8") as f:
+                text = f.read()
+            title = text.split("\n", 1)[0][2:]
+            out.append(f'<a class="pb-tile" data-tilt href="topics/{slug}/"><strong>{escape(title)}</strong>'
+                       f'<span>{len(QUESTION.findall(text))} questions</span></a>')
+        out.append("</div>\n")
+    return markdown.replace("<!-- topic-grid -->", "\n".join(out))
+
+
+def on_page_content(html, page, config, files):
+    if not page.file.src_uri.startswith("topics/"):
+        return html
+    found = list(HEADING.finditer(html))
+    topic = re.sub(r"<[^>]+>", "", found[0][3]).strip()
+    for i, h in enumerate(found):
+        title = re.sub(r"<[^>]+>", "", h[3]).strip()
+        if h[1] != "3" or not title.endswith("?"):
+            continue
+        end = found[i + 1].start() if i + 1 < len(found) else len(html)
+        answer = html[h.end():end].strip()
+        # Links were relative to the topic page; the deck is shown two levels below the site root.
+        answer = re.sub(r'href="(?!https?:)([^"]+)"', lambda m: f'href="../../{urljoin(page.url, m[1])}"', answer)
+        answer = re.sub(r' id="[^"]*"', "", answer)
+        cards.append({"topic": unescape(topic), "q": h[3].strip(), "a": answer, "url": f"../../{page.url}#{h[2]}"})
+    return html
+
+
+def on_post_build(config):
+    path = os.path.join(config["site_dir"], "assets", "cards.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(cards, f, ensure_ascii=False)

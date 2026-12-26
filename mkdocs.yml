@@ -1,0 +1,109 @@
+site_name: Java Interview Playbook
+site_description: Short, checked answers for Java full-stack interviews, with runnable Java and Oracle programs.
+site_url: https://khiruashish.github.io/java-interview-playbook/
+repo_url: https://github.com/khiruashish/java-interview-playbook
+repo_name: java-interview-playbook
+
+theme:
+  name: material
+  language: en
+  icon:
+    logo: material/cards-outline
+  font:
+    text: Schibsted Grotesk
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: {icon: material/weather-night, name: Switch to dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: {icon: material/weather-sunny, name: Switch to light mode}
+  features:
+    - navigation.instant
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+
+extra_css: [stylesheets/extra.css]
+extra_javascript: [javascripts/extra.js]
+hooks: [hooks/playbook.py]
+plugins: [search]
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: {permalink: true, toc_depth: 3}
+  - pymdownx.highlight: {anchor_linenums: true}
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.snippets: {base_path: [.], check_paths: true}
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Java:
+      - Core Java: topics/core-java.md
+      - Collections and concurrency: topics/collections-concurrency.md
+      - Java 8 and streams: topics/java8-streams.md
+      - Multithreading in depth: topics/multithreading.md
+      - Data structures and Big-O: topics/data-structures.md
+  - Back end:
+      - Spring and Spring Boot: topics/spring.md
+      - JPA and transactions: topics/jpa-transactions.md
+      - Hibernate in depth: topics/hibernate.md
+      - Microservices and Kafka: topics/microservices-kafka.md
+      - Servlets and JSP: topics/servlets-jsp.md
+  - Oracle:
+      - oracle/index.md
+      - Questions and answers: topics/sql-oracle.md
+      - PL/SQL in two minutes: oracle/plsql-summary.md
+      - SQL scripts:
+          - oracle/sql-filter-group-having.md
+          - oracle/sql-joins-and-sets.md
+          - oracle/sql-subqueries-cte.md
+          - oracle/sql-ranking-duplicates-pagination.md
+          - oracle/sql-dml-merge-transactions.md
+          - oracle/sql-indexes-and-plans.md
+      - PL/SQL scripts:
+          - oracle/plsql-records.md
+          - oracle/plsql-cursors.md
+          - oracle/plsql-associative-arrays.md
+          - oracle/plsql-nested-tables-and-varrays.md
+          - oracle/plsql-collections-in-tables.md
+          - oracle/plsql-bulk-processing.md
+          - oracle/plsql-exceptions.md
+          - oracle/plsql-procedures-functions-packages.md
+          - oracle/plsql-triggers.md
+          - oracle/plsql-sequences-and-dml-records.md
+  - Front end and cloud:
+      - Front end and DevOps: topics/frontend-devops.md
+      - Angular: topics/angular.md
+      - AWS: topics/aws.md
+      - System design: topics/system-design.md
+  - Practice:
+      - Flashcards: practice/flashcards.md
+      - One-week plan: practice/plan.md
+      - Coding problems: practice/coding-problems.md
+      - Concurrency programs: practice/concurrency.md
+      - Data structure programs: practice/data-structures.md
+      - Scenarios and behaviour: topics/behavioural-and-scenarios.md
+      - Outdated answers: practice/outdated-answers.md
+      - Mock interview prompts: practice/prompts.md
