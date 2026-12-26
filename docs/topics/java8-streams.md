@@ -1,6 +1,6 @@
 # Java 8 and streams
 
-Runnable solutions are in [`../java/CodingProblems.java`](../practice/coding-problems.md).
+Runnable solutions are in [CodingProblems.java](../practice/coding-problems.md).
 
 ## Concepts
 
@@ -34,7 +34,7 @@ Intermediate (`filter`, `map`, `sorted`) are lazy and return a stream. A termina
 
 !!! warning "Trap"
 
-    Your old table says flatMap produces "a stream of stream value". That is what `map` would give you; flatMap removes the nesting.
+    Some notes say flatMap produces "a stream of stream value". That is what `map` would give you; flatMap removes the nesting.
 
 ### `findFirst` vs `findAny`; what does `anyMatch` return?
 

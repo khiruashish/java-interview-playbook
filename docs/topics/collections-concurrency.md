@@ -30,7 +30,7 @@ Since Java 8 there are **no segments**. An empty bucket is filled with CAS, with
 
 ### ConcurrentHashMap vs `Collections.synchronizedMap`?
 
-`synchronizedMap` uses one lock for every call, and you must hold that lock yourself while iterating. ConcurrentHashMap lets many threads work at once, and its iterator **never** throws `ConcurrentModificationException` (your old comparison table says it does).
+`synchronizedMap` uses one lock for every call, and you must hold that lock yourself while iterating. ConcurrentHashMap lets many threads work at once, and its iterator **never** throws `ConcurrentModificationException` (some comparison tables say it does).
 
 ### Fail-fast vs "fail-safe" iterators?
 
