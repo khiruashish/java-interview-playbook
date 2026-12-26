@@ -169,3 +169,174 @@ Operational excellence, security, reliability, performance efficiency, cost opti
 ## Scenario: put a Spring Boot app on AWS
 
 Route 53, then CloudFront for static files, then an ALB in public subnets. ECS on Fargate in private subnets across two AZs. RDS Multi-AZ, ElastiCache for hot data, SQS for slow work, S3 for files. Secrets Manager for the password, CloudWatch alarms, and a pipeline that builds the image, pushes it to ECR and deploys. Say why you chose each part, and what you would leave out for a small app.
+
+## More on compute
+
+### What is an AMI, and why make your own?
+
+A template for an instance: system, software, settings. Your own starts faster, because everything is already installed, and every machine is the same. AMIs belong to one region; copy them to use them elsewhere.
+
+### What is user data?
+
+A script that runs once, at the first start of an instance. Good for small set-up steps.
+
+### What is instance metadata?
+
+Information about the instance at `169.254.169.254`, including its role's credentials. Require version 2 (IMDSv2), which needs a token and blocks a common attack.
+
+### Stop vs terminate vs hibernate?
+
+Stop: the disk stays, the public IP changes. Terminate: the instance is gone, and by default its root disk too. Hibernate: memory is saved to disk, for a fast return.
+
+### What are placement groups?
+
+Cluster: close together, for low latency. Spread: on separate hardware, for a few critical machines. Partition: groups on separate racks, for Kafka or Cassandra.
+
+### Elastic IP: when do you need one?
+
+When a fixed public address is required, for example for a partner's firewall. Otherwise use a load balancer and DNS. AWS charges for every public IPv4 address.
+
+### Which scaling policies are there?
+
+Target tracking (keep CPU at 50%), step scaling (more alarm, more machines), scheduled, and predictive. A warm-up time stops it from adding machines too fast.
+
+### An instance behind the ALB fails its health check. What happens?
+
+The ALB stops sending it requests. The Auto Scaling group replaces it only if it uses the load balancer's health check, not just the EC2 one.
+
+### What are sticky sessions?
+
+The load balancer sends a user to the same server each time, with a cookie. Better: keep sessions in ElastiCache or DynamoDB, so that any server will do.
+
+### What is Lambda concurrency?
+
+The number of copies running at once: 1,000 per region by default, and you can ask for more. Reserved concurrency sets a limit for one function, which also protects your database.
+
+### Why do Lambda and RDS not fit well together?
+
+Each copy opens its own connections, and a burst can use them all. Put RDS Proxy between them, or use DynamoDB.
+
+## More on storage
+
+### Block vs file vs object storage?
+
+Block (EBS): a raw disk for one machine. File (EFS, FSx): shared folders. Object (S3): whole files over HTTP, with metadata.
+
+### Which EBS types are there?
+
+`gp3` for almost everything, `io2` for demanding databases, `st1` for large sequential reads such as logs, `sc1` for data rarely read. HDD types cannot be boot disks.
+
+### What is an instance store?
+
+A disk physically in the host: very fast, but its data is lost when the instance stops. Use it for caches and temporary files.
+
+### What is an EBS snapshot?
+
+A copy of the disk kept in S3. After the first one, only changed blocks are saved. To move a disk to another AZ or region, take a snapshot and restore it there.
+
+### S3 storage classes?
+
+Standard, Intelligent-Tiering (moves files by itself), Standard-IA and One Zone-IA (rarely read), and three Glacier classes for archives, from milliseconds to hours to get a file back.
+
+### What do versioning and replication do?
+
+Versioning keeps old copies, so a deleted file can come back. Replication copies new objects to another bucket or region, and needs versioning.
+
+### SSE-S3 vs SSE-KMS?
+
+Both encrypt on the server. SSE-S3 is automatic. With SSE-KMS you control the key and can see who used it. For your own keys, encrypt before you upload.
+
+## More on databases
+
+### When do you choose which database?
+
+| Need | Service |
+|---|---|
+| Transactions and joins | RDS or Aurora |
+| Key lookups at any size | DynamoDB |
+| Cache | ElastiCache |
+| Reports over huge data | Redshift, or Athena over files in S3 |
+| Text search | OpenSearch |
+| MongoDB API | DocumentDB |
+| Connections between things | Neptune |
+| Measurements over time | Timestream for InfluxDB |
+
+### Automated backup vs snapshot in RDS?
+
+Backups are automatic, kept up to 35 days, and let you restore to any point in that time. Snapshots are made by hand and stay until you delete them. Both restore to a **new** database.
+
+### DynamoDB: on-demand or provisioned?
+
+On-demand: pay per request, no planning. Provisioned: cheaper for steady load.
+
+### Global vs local secondary index in DynamoDB?
+
+A global index can use any partition key, can be added later, and is eventually consistent. A local index shares the partition key, must be made with the table, and can be strongly consistent.
+
+### What are DynamoDB Streams?
+
+A list of changes that can start a Lambda, for example to update a search index.
+
+## More on networking
+
+### What is in a VPC?
+
+Subnets (each in one AZ), route tables, an internet gateway, NAT gateways, security groups and network ACLs. A VPC covers one region.
+
+### NAT gateway vs internet gateway?
+
+The internet gateway connects both ways for machines with a public address. A NAT gateway lets private machines go out, but nobody can come in.
+
+### VPC peering vs Transit Gateway?
+
+Peering links two VPCs and does not pass traffic on: A–B and B–C do not give A–C. Transit Gateway is a central hub for many VPCs and offices.
+
+### VPN vs Direct Connect?
+
+A VPN runs over the internet and is ready in minutes. Direct Connect is a private line: steady speed, but weeks to set up. Use the VPN as a backup.
+
+### Which Route 53 policies are there?
+
+Simple, weighted (canary releases), latency, failover, geolocation, geoproximity and multivalue. An alias record points to an AWS resource and works for the bare domain, where a CNAME cannot.
+
+### CloudFront vs Global Accelerator?
+
+CloudFront caches content near users. Global Accelerator caches nothing; it sends traffic over the AWS network to the nearest healthy region, with fixed IPs.
+
+### WAF, Shield, GuardDuty, Inspector, Macie?
+
+WAF blocks bad HTTP requests. Shield protects against floods. GuardDuty spots suspicious behaviour in logs. Inspector finds known weaknesses in machines and images. Macie finds personal data in S3.
+
+## More on operations
+
+### Does CloudWatch show memory use of an EC2 instance?
+
+Not by default. Install the CloudWatch agent to send memory and disk figures.
+
+### CloudFormation vs CDK vs Terraform?
+
+CloudFormation: YAML or JSON templates. CDK: Java, TypeScript or Python that makes those templates. Terraform: its own language, works with many clouds. All keep infrastructure in Git.
+
+### Elastic Beanstalk?
+
+You upload the application, and it sets up EC2, scaling and the load balancer. Quick to start, but less control. New container projects usually choose ECS on Fargate.
+
+### What does Cognito do?
+
+Sign-up and login for your app's users. A **user pool** holds users and gives JWTs. An **identity pool** turns a login into temporary AWS credentials.
+
+### RTO vs RPO?
+
+RTO: how long you may be down. RPO: how much data you may lose, in time.
+
+### Four disaster recovery strategies?
+
+Backup and restore (cheapest, hours), pilot light (database copy running), warm standby (small full copy) and active-active (most expensive, almost no downtime).
+
+### How do you see who used the load balancer?
+
+Turn on ALB access logs, which are stored in S3. CloudTrail shows only API calls that changed the load balancer.
+
+### How do you manage many AWS accounts?
+
+AWS Organizations with one account per environment or team, service control policies as outer limits, one bill, and IAM Identity Center for login.

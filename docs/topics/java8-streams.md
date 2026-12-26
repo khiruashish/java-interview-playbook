@@ -133,3 +133,74 @@ Static `Integer::parseInt`, on one object `System.out::println`, on any object o
 ### What about Nashorn and `jjs`?
 
 Removed in Java 15.
+
+## Lambdas and built-in interfaces
+
+### What did Java 8 add?
+
+Lambdas, streams, default and static interface methods, method references, `Optional`, the `java.time` package, `CompletableFuture`, and Metaspace in place of PermGen.
+
+### What is the syntax of a lambda?
+
+`(a, b) -> a + b`, or a block with `return`. Types are optional. One parameter needs no brackets: `x -> x * 2`.
+
+### Which built-in functional interfaces should you know?
+
+| Interface | Method | Shape |
+|---|---|---|
+| `Predicate<T>` | `test` | T to boolean |
+| `Function<T, R>` | `apply` | T to R |
+| `Consumer<T>` | `accept` | T to nothing |
+| `Supplier<T>` | `get` | nothing to T |
+| `UnaryOperator<T>` | `apply` | T to T |
+| `BinaryOperator<T>` | `apply` | two T to T |
+
+The `Bi…` versions take two arguments. `IntPredicate`, `ToIntFunction` and others avoid boxing.
+
+### How do you combine functions?
+
+`p1.and(p2)`, `p1.or(p2)`, `p1.negate()`, `f.andThen(g)` (first f) and `f.compose(g)` (first g).
+
+### What are static methods in interfaces for?
+
+Helpers that belong to the interface, such as `Comparator.comparing`. They are called on the interface name and are not inherited by classes.
+
+### Stream vs collection?
+
+A collection stores data. A stream processes it: it holds nothing, is lazy, and can be used once. A second terminal operation throws `IllegalStateException`.
+
+### How do you create a stream?
+
+`list.stream()`, `Stream.of(…)`, `Arrays.stream(array)`, `IntStream.range(0, 10)`, `Files.lines(path)`, `Stream.iterate(1, x -> x < 100, x -> x * 2)`.
+
+### Why use `IntStream` instead of `Stream<Integer>`?
+
+No boxing, and it has `sum`, `average` and `summaryStatistics`.
+
+### `groupingBy` vs `partitioningBy`?
+
+`groupingBy` makes one group per key. `partitioningBy` always gives two, true and false, even when one is empty. Both take a second collector, such as `counting()`.
+
+### What do `takeWhile`, `dropWhile` and `mapMulti` do?
+
+`takeWhile` stops at the first item that fails, while `filter` checks them all. `dropWhile` skips until then (both Java 9). `mapMulti` (Java 16) is a `flatMap` without a stream for each item.
+
+### What are gatherers?
+
+Custom intermediate operations (`Stream.gather`, Java 24), for example `Gatherers.windowFixed(3)` to work in groups of three.
+
+### When should you not use `Optional`?
+
+As a field, a method parameter, or inside a collection. It is meant for return values. Do not call `get()` without a check; use `orElseThrow()`, `map` or `ifPresent`.
+
+### How do you convert between `Date` and `java.time`?
+
+`date.toInstant()` and `Date.from(instant)`. Use `DateTimeFormatter` rather than `SimpleDateFormat`, which is not thread-safe.
+
+### Can you replace every loop with a stream?
+
+You can, but should not. A plain loop is clearer when you need an index, change several variables, or must stop early with complex rules.
+
+### Sum a LinkedList of a million numbers: sequential or parallel?
+
+Sequential: `list.stream().mapToLong(Integer::longValue).sum()`. A linked list splits badly, because finding the middle means walking through it, and each addition is tiny. An array or ArrayList splits well. Measure before you go parallel.

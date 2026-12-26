@@ -9,10 +9,11 @@ QUESTION = re.compile(r"^### .+\?$", re.M)
 HEADING = re.compile(r'<h([1-6]) id="([^"]+)">(.*?)(?:<a class="headerlink".*?</a>)?</h\1>', re.S)
 
 GRID = [
-    ("Start here", ["java8-streams", "core-java", "collections-concurrency", "spring", "jpa-transactions",
-                    "microservices-kafka", "sql-oracle", "frontend-devops"]),
-    ("If the job asks for it", ["multithreading", "hibernate", "angular", "aws", "system-design",
-                                "data-structures", "servlets-jsp", "behavioural-and-scenarios"]),
+    ("Start here", ["java-basics", "core-java", "java8-streams", "collections-concurrency", "spring", "rest-apis",
+                    "jpa-transactions", "microservices-kafka", "sql-oracle", "design-patterns"]),
+    ("If the job asks for it", ["multithreading", "hibernate", "jdbc-networking", "angular", "frontend-devops",
+                                "docker-git-cicd", "aws", "system-design", "data-structures", "servlets-jsp",
+                                "behavioural-and-scenarios"]),
 ]
 cards = []
 

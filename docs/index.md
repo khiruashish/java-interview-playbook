@@ -28,7 +28,11 @@ hide: [navigation, toc]
 
 | | |
 |---|---|
+| [Basic programs](practice/basic-programs.md) | Primes, Fibonacci, matrices, star patterns, with 28 checks |
 | [Coding problems](practice/coding-problems.md) | Strings, arrays, streams and class design, with 38 checks |
 | [Concurrency programs](practice/concurrency.md) | Producer-consumer, deadlock, virtual threads, with 18 checks |
 | [Data structure programs](practice/data-structures.md) | Lists, trees, heaps, graphs and an LRU cache, with 25 checks |
+| [Language](practice/language-examples.md), [collection](practice/collection-examples.md) and [pattern](practice/pattern-examples.md) examples | Proof for the tested answers, with 75 checks |
 | [Oracle SQL and PL/SQL](oracle/index.md) | 16 topic scripts, written for Oracle Free 23ai |
+
+Want to know what went in and what was left out? See [what is covered](practice/coverage.md).

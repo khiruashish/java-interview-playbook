@@ -121,3 +121,53 @@ The point up to which changed blocks have been written to data files. It limits 
 ### MongoDB vs a relational database?
 
 MongoDB stores flexible documents, suits data read as a whole, and scales out by sharding. Relational suits joins, constraints and reporting. MongoDB has unique indexes and multi-document transactions, but does not enforce foreign keys.
+
+## More questions
+
+### What is normalisation?
+
+1NF: one value per cell, no repeating groups. 2NF: every column depends on the whole key. 3NF: columns depend on nothing but the key. It prevents the same fact from being stored twice.
+
+### Dirty read, non-repeatable read, phantom read?
+
+Dirty: you see data that is not committed. Non-repeatable: the same row changes between two reads. Phantom: new rows appear between two reads. Oracle never allows dirty reads.
+
+### What kinds of trigger are there?
+
+Before or after, per row or per statement, on insert, update or delete; `INSTEAD OF` for views; and system triggers such as logon. Keep them short: hidden logic is hard to find.
+
+### How do you see whether an index is used?
+
+`EXPLAIN PLAN FOR …`, then `SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY)`. For index use over time, look at `DBA_INDEX_USAGE` (12.2 and later).
+
+### In a composite index, does column order matter?
+
+Yes. An index on `(dept_id, salary)` helps queries on `dept_id`, or on both, but rarely on `salary` alone. Put columns compared with `=` first and ranges last.
+
+### What is the fill factor?
+
+In SQL Server and PostgreSQL, how full a page is made, leaving space for updates. Oracle's version is `PCTFREE`.
+
+### How do you design a schema?
+
+List the things and their relations, normalise to 3NF, choose keys and constraints, then add indexes for the real queries. Denormalise only where you measured a need.
+
+### `CHAR` vs `VARCHAR2`?
+
+`CHAR(10)` fills up with spaces, `VARCHAR2(10)` does not. Use VARCHAR2.
+
+!!! warning "Trap"
+
+    In Oracle an empty string is NULL, so `name = ''` is never true.
+
+### `NVL` vs `COALESCE`?
+
+`NVL` takes two values and always evaluates both. `COALESCE` takes many and stops at the first that is not null.
+
+### What is a correlated subquery?
+
+One that uses a column of the outer query, so logically it runs for each row. Often a join or a window function is faster.
+
+### `LAG`, `LEAD` and running totals?
+
+`LAG(salary) OVER (ORDER BY hired)` reads the row before, and `LEAD` the one after. `SUM(amount) OVER (ORDER BY day)` gives a running total. See the [ranking script](../oracle/sql-ranking-duplicates-pagination.md).

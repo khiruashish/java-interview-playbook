@@ -7,7 +7,7 @@ Short, checked answers for Java full-stack interviews, with runnable Java and Or
 | Folder | What it holds |
 |---|---|
 | `docs/` | The site's pages, in Markdown |
-| `code/java/` | Three programs with 81 checks. Run one with `java CodingProblems.java` |
+| `code/java/` | Seven programs with 184 checks. Run one with `java CodingProblems.java` |
 | `code/oracle/` | 16 SQL and PL/SQL topic scripts. See the [Oracle page](https://khiruashish.github.io/java-interview-playbook/oracle/) |
 | `hooks/` | Builds the topic grid and the flashcards from the pages |
 

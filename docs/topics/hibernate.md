@@ -173,3 +173,85 @@ Spring Boot keeps the session open while the response is written, which hides N+
 | `createCriteria`, `createSQLQuery` | `CriteriaBuilder`, `createNativeQuery` |
 
 Source for removed methods: the [Hibernate 7 migration guide](https://docs.hibernate.org/orm/7.0/migration-guide/).
+
+## More questions
+
+### What is ORM, and what does Hibernate give you over JDBC?
+
+Object-relational mapping links classes to tables. You get less SQL to write, change tracking, caching, lazy loading and support for many databases. The cost is hidden queries: you must still know what SQL runs.
+
+### When would you not use Hibernate?
+
+For heavy reports, bulk changes and queries that depend on database features. Use SQL through `JdbcClient` or jOOQ there. Many projects mix both.
+
+### Which annotations do you use most?
+
+`@Entity`, `@Table`, `@Id`, `@GeneratedValue`, `@Column`, `@Enumerated`, `@ManyToOne`, `@OneToMany`, `@JoinColumn`, `@Version` and `@Embedded`.
+
+### How is the primary key created?
+
+`IDENTITY`: the database counts up. `SEQUENCE`: Hibernate takes numbers in blocks, the best choice on Oracle and PostgreSQL. `UUID`: created in Java. `AUTO` lets Hibernate decide.
+
+!!! warning "Trap"
+
+    `allocationSize` (50 by default) must match the sequence's increment, or you get errors about duplicate keys or a failed start-up check.
+
+### How do you map a key made of several columns?
+
+`@EmbeddedId` with an `@Embeddable` class, or `@IdClass`. The key class needs `equals` and `hashCode`. A single generated id is easier to live with.
+
+### How do you store an enum?
+
+`@Enumerated(EnumType.STRING)`. The default stores the position number, which breaks when someone reorders the enum.
+
+### `@Embeddable` vs `@Entity`?
+
+An embeddable, such as an Address, has no id and lives in its owner's table. An entity has its own id and life.
+
+### What is a derived property?
+
+A field calculated by SQL: `@Formula("price * quantity")`. It is read-only.
+
+### How do you call a stored procedure?
+
+`entityManager.createStoredProcedureQuery("raise_salary")`, or `@Procedure` in a Spring Data repository.
+
+### How do you store a value in a special format?
+
+An `AttributeConverter` turns it both ways, for example a list to a comma-separated text. For JSON columns use `@JdbcTypeCode(SqlTypes.JSON)`.
+
+### What are entity life cycle callbacks?
+
+Methods marked `@PrePersist`, `@PreUpdate`, `@PostLoad` and similar. Good for timestamps; keep business logic out of them.
+
+### What do `lock()`, `evict()` and `clear()` do?
+
+`lock` takes a database lock on an entity, for example `PESSIMISTIC_WRITE`, which becomes `SELECT … FOR UPDATE`. `evict` (JPA: `detach`) stops tracking one entity, and `clear` stops tracking all.
+
+### Bag vs List vs Set?
+
+A `List` without an order column is a "bag": duplicates allowed, no order. A `Set` has no duplicates and works best for many-to-many. `@OrderBy` sorts with SQL; `@OrderColumn` stores the position.
+
+### Can you update an entity after the session closes?
+
+You can change the object, but nothing is saved. Merge it in a new session, or better: load it again and copy the new values.
+
+### How do you get usage statistics?
+
+Set `hibernate.generate_statistics=true` and read `SessionFactory.getStatistics()`: query counts, cache hits, slowest query. Use it in tests, not always in production.
+
+### How do you soft-delete?
+
+`@SoftDelete` (Hibernate 6.4) or a `deleted` column with `@SQLRestriction`. Remember that unique constraints still see deleted rows.
+
+### How do you map an employee whose manager is also an employee?
+
+A self-association: `@ManyToOne(fetch = LAZY) Employee manager` and `@OneToMany(mappedBy = "manager") List<Employee> reports`. For the whole tree, use a recursive SQL query rather than walking the objects.
+
+### What do you need for the second-level cache?
+
+Add `hibernate-jcache` and a provider such as Ehcache, switch it on with `hibernate.cache.use_second_level_cache=true` and a region factory, and mark entities with `@Cache`.
+
+### Why code against JPA rather than Hibernate?
+
+JPA is the standard, so you can change the provider and the code is familiar to everyone. Use Hibernate's own features where they really help.

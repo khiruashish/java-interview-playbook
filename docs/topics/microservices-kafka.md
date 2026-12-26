@@ -97,6 +97,84 @@ Log errors, key business events and a trace id. Monitor request rate, error rate
 | An enterprise service bus is a main part | Microservices avoid it: smart services, simple pipes |
 | Hystrix; Eureka as the best discovery | Resilience4j; on Kubernetes, its built-in DNS |
 
+## Architecture questions
+
+### What are the benefits and costs of microservices?
+
+Benefits: teams release alone, each part scales alone, and a fault stays contained. Costs: network failures, data spread over databases, harder testing and tracing, and more to run. For a small team, a well-structured monolith is usually better.
+
+### Cohesion vs coupling?
+
+Cohesion: things in one service belong together. Coupling: how much one service depends on another. Aim for high cohesion and low coupling. If two services must always be released together, they should be one.
+
+### What is domain-driven design?
+
+Building the software around the business and its language. A **bounded context** often becomes a service. An **aggregate** is a group of objects changed together in one transaction, such as an order with its lines.
+
+### Can two services share a database?
+
+Avoid it. A table change then breaks both, and nobody owns the data. Each service keeps its own data and shares it through an API or events.
+
+### How do you join data that lives in two services?
+
+Call both and combine the results (API composition), or keep a local copy that is updated by events. The copy is faster and works when the other service is down, but lags a little.
+
+### What is a distributed monolith?
+
+Services that must be deployed together, share a database, or call each other in long chains. You pay for microservices without the benefits.
+
+### What are the twelve factors?
+
+Rules for cloud apps. The ones asked most: settings in the environment, no state in the process, logs to standard output, fast start and clean stop, and the same setup in test and production.
+
+### What is an idempotent service, and why does it matter?
+
+Doing the same request twice has the same effect as once. Networks and queues deliver twice sooner or later. Store the ids you have handled, or use a unique key.
+
+### What is a client certificate?
+
+A certificate the caller shows, so that the server knows which service is calling. In mutual TLS both sides show one. A service mesh can manage this for you.
+
+### What is a service mesh?
+
+A small proxy next to each service that handles encryption, retries, timeouts and metrics, without code changes. Istio and Linkerd are examples. It is worth it for many services, not for five.
+
+### API gateway vs load balancer vs service mesh?
+
+A load balancer spreads traffic over copies. A gateway is the front door: login, rate limits, routing. A mesh handles traffic between services inside.
+
+### What does Spring Cloud offer?
+
+Config Server, Gateway, OpenFeign, LoadBalancer, Circuit Breaker (with Resilience4j), Stream and Contract. On Kubernetes, the platform already covers discovery, settings and load balancing.
+
+!!! info "Correction"
+
+    Older courses use Netflix Zuul, Ribbon and Hystrix. They were replaced by Spring Cloud Gateway, Spring Cloud LoadBalancer and Resilience4j.
+
+### Retry, bulkhead, rate limiter, time limiter?
+
+Retry tries again. A bulkhead limits calls at the same time, so that one slow service cannot use every thread. A rate limiter limits calls per second. A time limiter gives up after a while.
+
+### What is the strangler fig pattern?
+
+Replace a monolith piece by piece. A gateway sends one function after another to new services, until the old system can be switched off.
+
+### What are the levels of the test pyramid?
+
+Many fast unit tests, fewer service tests, very few end-to-end tests. The higher you go, the slower and less reliable they are.
+
+### What is synthetic (semantic) monitoring?
+
+A robot user runs a real action in production, such as placing a test order every minute. It finds problems that "the server is up" does not.
+
+### What is eventual consistency?
+
+Copies agree after a short time, not at once. Fine for a product description, not for a bank balance you are about to spend. Tell the user: "Your order is being processed."
+
+### What does "design for failure" mean?
+
+Expect every call to fail: set timeouts, have a fallback, keep working with less, and test it by switching things off on purpose.
+
 ## Kafka
 
 ### The main parts?
@@ -156,6 +234,42 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
 ```
 
+### How does Kafka store messages?
+
+Each partition is a log on disk that only grows at the end. Messages stay for a set time (7 days by default) whether read or not, so you can read them again.
+
+### What do replicas and ISR mean?
+
+Each partition has one leader and some followers. The in-sync replicas (ISR) are those that have caught up. If the leader fails, one of them takes over. A common setup: three replicas, `min.insync.replicas=2` and `acks=all`.
+
+### How do you choose a key?
+
+Messages with the same key go to the same partition and keep their order. Use the customer or order id. A key with few values, such as country, overloads one partition.
+
+!!! warning "Trap"
+
+    Adding partitions later changes which partition a key goes to, so the order across the change is lost.
+
+### How do you handle a message that always fails?
+
+Retry a few times, then send it to a dead-letter topic with the error, and set an alert. Otherwise it blocks its partition.
+
+### What is consumer lag?
+
+How far a consumer is behind the newest message. A steady rise means it is too slow: make processing faster, or add partitions and consumers.
+
+### What is a schema registry for?
+
+It stores the Avro, Protobuf or JSON schema of each topic and rejects changes that would break readers.
+
+### Kafka vs RabbitMQ?
+
+Kafka keeps a log that many can read and replay; it suits events and high volume. RabbitMQ delivers each message to a worker and forgets it; it suits tasks and flexible routing.
+
+### What is log compaction?
+
+Kafka keeps only the newest message for each key. The topic then works like a table of current values.
+
 ## System design
 
 Worked examples are in [System design](system-design.md).
@@ -184,3 +298,25 @@ Stream it (`StreamingResponseBody`), support range requests, or better, return a
 ### Updating the UI without a page refresh?
 
 Polling (simple), Server-Sent Events (server to client, reconnects itself) or WebSocket (both ways). For a status field, SSE is often enough.
+
+## Monitoring
+
+### How do you collect logs from many services?
+
+Write JSON logs to standard output, collect them with Fluent Bit or a similar agent, and store them in Elasticsearch, Loki or CloudWatch. Put the trace id in every line, so one search shows the whole request.
+
+### What do Prometheus and Grafana do?
+
+Prometheus collects numbers from `/actuator/prometheus` and raises alerts. Grafana draws the dashboards. Micrometer in Spring Boot produces the numbers.
+
+### Metrics, logs and traces: which for what?
+
+Metrics tell you that something is wrong, traces show where, and logs explain why. OpenTelemetry is the common standard for all three.
+
+### SOA vs microservices?
+
+SOA shares services across a company, often through a central bus and shared databases. Microservices are smaller, own their data, and avoid a clever centre.
+
+### Payment and product service: how do you keep them consistent?
+
+No shared transaction. Reserve the stock, take the payment, then confirm; if payment fails, release the stock. That is a saga, with an outbox for sending events safely.

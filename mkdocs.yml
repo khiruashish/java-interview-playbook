@@ -60,13 +60,17 @@ validation:
 nav:
   - Home: index.md
   - Java:
+      - Language basics: topics/java-basics.md
       - Core Java: topics/core-java.md
       - Collections and concurrency: topics/collections-concurrency.md
       - Java 8 and streams: topics/java8-streams.md
       - Multithreading in depth: topics/multithreading.md
+      - Design patterns and SOLID: topics/design-patterns.md
+      - JDBC and networking: topics/jdbc-networking.md
       - Data structures and Big-O: topics/data-structures.md
   - Back end:
       - Spring and Spring Boot: topics/spring.md
+      - REST APIs: topics/rest-apis.md
       - JPA and transactions: topics/jpa-transactions.md
       - Hibernate in depth: topics/hibernate.md
       - Microservices and Kafka: topics/microservices-kafka.md
@@ -94,16 +98,23 @@ nav:
           - oracle/plsql-triggers.md
           - oracle/plsql-sequences-and-dml-records.md
   - Front end and cloud:
-      - Front end and DevOps: topics/frontend-devops.md
+      - JavaScript, React and DevOps: topics/frontend-devops.md
+      - Docker, Git and CI/CD: topics/docker-git-cicd.md
       - Angular: topics/angular.md
       - AWS: topics/aws.md
       - System design: topics/system-design.md
   - Practice:
       - Flashcards: practice/flashcards.md
       - One-week plan: practice/plan.md
+      - Basic programs: practice/basic-programs.md
       - Coding problems: practice/coding-problems.md
       - Concurrency programs: practice/concurrency.md
       - Data structure programs: practice/data-structures.md
+      - Language examples: practice/language-examples.md
+      - Collection examples: practice/collection-examples.md
+      - Pattern examples: practice/pattern-examples.md
       - Scenarios and behaviour: topics/behavioural-and-scenarios.md
       - Outdated answers: practice/outdated-answers.md
       - Mock interview prompts: practice/prompts.md
+      - Reading list: practice/reading-list.md
+      - What is covered: practice/coverage.md

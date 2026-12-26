@@ -3,12 +3,12 @@
 | Day | Read | Do |
 |---|---|---|
 | 1 | [Java 8 and streams](../topics/java8-streams.md) | Write five stream solutions from memory |
-| 2 | [Core Java](../topics/core-java.md), [collections](../topics/collections-concurrency.md) | Explain HashMap aloud in one minute |
-| 3 | [Spring](../topics/spring.md) | Build a small CRUD API with validation and error handling |
+| 2 | [Language basics](../topics/java-basics.md), [core Java](../topics/core-java.md), [collections](../topics/collections-concurrency.md) | Explain HashMap aloud in one minute |
+| 3 | [Spring](../topics/spring.md), [REST APIs](../topics/rest-apis.md) | Build a small CRUD API with validation and error handling |
 | 4 | [JPA](../topics/jpa-transactions.md), [SQL](../topics/sql-oracle.md) | Nth salary, duplicates and pagination without looking |
 | 5 | [Microservices and Kafka](../topics/microservices-kafka.md) | Draw a saga with a failed payment |
 | 6 | [Front end and DevOps](../topics/frontend-devops.md), [scenarios](../topics/behavioural-and-scenarios.md) | Write your five STAR stories |
-| 7 | Traps only | [Mock interview](prompts.md) |
+| 7 | [Design patterns](../topics/design-patterns.md), then traps only | [Mock interview](prompts.md) |
 
 ## A second week
 

@@ -107,3 +107,120 @@ A separate value per thread, for example a request id. Pool threads are reused, 
 ### Ten threads, one object: how do you let them all in without a bottleneck?
 
 First ask whether they must share mutable state. Best to worst: make it immutable; give each thread its own copy; use a concurrent class (`LongAdder`, `ConcurrentHashMap`); use a read-write lock; narrow the synchronised block.
+
+## More on collections
+
+Results marked *(tested)* are checks in [CollectionExamples.java](../practice/collection-examples.md).
+
+### How is the collections framework organised?
+
+`Collection` is the parent of `List` (ordered, duplicates allowed), `Set` (no duplicates) and `Queue` (processing order). `Map` stores key-value pairs and is not a `Collection`. Java 21 added `SequencedCollection`, with `getFirst`, `getLast` and `reversed`.
+
+### `Collection` vs `Collections`?
+
+`Collection` is the interface. `Collections` is a class of static helpers such as `sort`, `unmodifiableList` and `synchronizedMap`.
+
+### Array vs collection?
+
+An array has a fixed size and can hold primitives. A collection grows, holds only objects, and has ready-made methods.
+
+### Which collection should you choose?
+
+| Need | Use |
+|---|---|
+| Ordered list, read by position | `ArrayList` |
+| No duplicates | `HashSet` |
+| No duplicates, keep insertion order | `LinkedHashSet` |
+| Sorted | `TreeSet`, `TreeMap` |
+| Look up by key | `HashMap` |
+| Stack or queue | `ArrayDeque` |
+| Highest priority first | `PriorityQueue` |
+| Shared by threads | `ConcurrentHashMap`, `CopyOnWriteArrayList`, `BlockingQueue` |
+
+### HashMap vs LinkedHashMap vs TreeMap?
+
+HashMap has no order and O(1) access on average. LinkedHashMap keeps insertion order, or access order for a cache. TreeMap sorts by key, costs O(log n), and offers `floorKey`, `ceilingKey` and `subMap`.
+
+### What is the load factor?
+
+How full the table may get before it doubles. The default is 0.75 with 16 buckets, so the map resizes when a 13th entry goes in. If you expect many entries, `HashMap.newHashMap(1000)` (Java 19) picks the right size for you.
+
+### Which nulls are allowed?
+
+HashMap: one null key and any number of null values. TreeMap: no null key with natural ordering *(tested)*. Hashtable and ConcurrentHashMap: none. `List.of` and `Map.of` also reject null.
+
+### What happens if you change a key after putting it in a HashMap?
+
+Its hash changes, so the map looks in the wrong bucket and cannot find it *(tested)*. Use immutable keys: String, Integer, records.
+
+### What do `putIfAbsent`, `computeIfAbsent` and `merge` do?
+
+`putIfAbsent` stores a value only when the key is missing. `computeIfAbsent` creates the value only when needed: `map.computeIfAbsent(dept, k -> new ArrayList<>()).add(name)`. `merge` combines old and new: `map.merge(word, 1, Integer::sum)` counts words.
+
+### How do you iterate a map?
+
+`map.forEach((k, v) -> …)`, or loop over `entrySet()`. Avoid looping over `keySet()` and calling `get` each time: it looks every key up again.
+
+### How do you remove items while iterating?
+
+`list.removeIf(x -> …)`, or `iterator.remove()`. Calling `list.remove` inside a for-each loop throws `ConcurrentModificationException`.
+
+!!! warning "Trap"
+
+    It does not throw if you remove the second-to-last item *(tested)*. The loop just ends early, which hides the bug.
+
+### `list.remove(1)` on a `List<Integer>`: what is removed?
+
+The item at **index** 1, not the number 1. Use `list.remove(Integer.valueOf(1))` for the value *(both tested)*.
+
+### Iterator vs ListIterator vs Enumeration?
+
+`Iterator` goes forward and can remove. `ListIterator` works on lists, goes both ways, and can add and replace. `Enumeration` is the old read-only form used by Vector and Hashtable.
+
+### What is a Spliterator?
+
+An iterator that can split itself, so that parallel streams can share the work. You rarely write one yourself.
+
+### `Arrays.asList` vs `List.of` vs `new ArrayList<>(…)`?
+
+`Arrays.asList` has a fixed size, allows `set`, and writes through to the array. `List.of` cannot change at all and rejects null. `new ArrayList<>(…)` is a normal list *(all tested)*.
+
+!!! warning "Trap"
+
+    `Arrays.asList(intArray)` gives a list with one item: the array itself *(tested)*.
+
+### How do you convert between list and array?
+
+`list.toArray(String[]::new)` and `List.of(array)`. For primitives: `Arrays.stream(ints).boxed().toList()` and `list.stream().mapToInt(Integer::intValue).toArray()`.
+
+### How do you sort by several fields?
+
+```java
+people.sort(Comparator.comparing(Person::dept)
+        .thenComparing(Person::salary, Comparator.reverseOrder())
+        .thenComparing(Person::name, Comparator.nullsLast(Comparator.naturalOrder())));
+```
+
+!!! warning "Trap"
+
+    Do not compare with `a.age - b.age`: it can overflow. Use `Integer.compare`.
+
+### What if `compareTo` and `equals` disagree?
+
+A TreeSet decides by `compareTo` only. `new BigDecimal("1.0")` and `new BigDecimal("1.00")` are one item in a TreeSet but two in a HashSet *(tested)*.
+
+### Does PriorityQueue keep its items sorted?
+
+No. Only the head is guaranteed to be the smallest. Printing or iterating it shows heap order; call `poll()` repeatedly for sorted order.
+
+### What is a backed collection?
+
+A view onto another one. Changes to `list.subList(0, 3)` or `treeMap.headMap(k)` change the original *(tested)*, and changing the size of the original list directly breaks the sub-list.
+
+### Vector and Stack: why avoid them?
+
+They lock every single call, which is slow and still does not protect a sequence of calls. Use ArrayList and ArrayDeque.
+
+### How do you find what two lists have in common?
+
+`a.retainAll(b)` changes `a`. Or filter against a set: `Set<T> s = new HashSet<>(b); a.stream().filter(s::contains).toList()`. The set makes it O(n) instead of O(n²).

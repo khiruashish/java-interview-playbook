@@ -196,3 +196,227 @@ Unit: JUnit + Mockito, no Spring. Slice: `@WebMvcTest` or `@DataJpaTest` loads o
 ### How do you test static methods?
 
 `try (var mocked = Mockito.mockStatic(Util.class))`. Better: wrap the call in a small bean, or inject a `Clock` in place of `LocalDate.now()`.
+
+## More on the container
+
+The code in the sections below was not run.
+
+### What are the main parts of the Spring Framework?
+
+Core container (beans, context, expression language), AOP, data access (JDBC, ORM, transactions), web (MVC and WebFlux), messaging and testing. Spring Boot, Data, Security, Cloud and Batch are separate projects built on it.
+
+### Why use Spring at all?
+
+It creates and connects objects for you, so classes stay plain and easy to test. It also takes away repeated code for transactions, JDBC, security and web handling.
+
+### In what ways can you configure Spring?
+
+Annotations (`@Component` and scanning), Java classes (`@Configuration` with `@Bean`), and XML in older projects. All three can be mixed.
+
+### What is autowiring, and how does Spring choose the bean?
+
+Spring finds a bean by type. If several match, it uses `@Qualifier`, then `@Primary`, then the parameter name. If none match, start-up fails unless you ask for `Optional<T>` or `ObjectProvider<T>`.
+
+!!! warning "Trap"
+
+    Old notes list XML modes: `byName`, `byType`, `constructor`, `autodetect`. `autodetect` is gone, and the others matter only for XML.
+
+### Can you inject all beans of one type?
+
+Yes: `List<PaymentHandler>` or `Map<String, PaymentHandler>`, where the key is the bean name. It is a clean way to build a strategy pattern. `@Order` sets the order of the list.
+
+### `@Configuration` vs `@Component` for `@Bean` methods?
+
+In a `@Configuration` class, one `@Bean` method calling another still gets the shared bean, because Spring wraps the class. In a plain `@Component`, it is a normal call and creates a second object.
+
+### Is a singleton bean thread-safe?
+
+No. Spring makes one instance and shares it between all requests. Keep it free of changing fields.
+
+### How do you use a prototype bean inside a singleton?
+
+Injected directly, it is created once and then never changes. Ask for a new one each time with `ObjectProvider<T>.getObject()`.
+
+### `@PostConstruct` and `@PreDestroy`?
+
+They run after injection is complete and before the bean is destroyed. Use them to warm up a cache or close a resource. Spring does not call `@PreDestroy` on prototype beans.
+
+### What is a BeanPostProcessor?
+
+A hook that sees every bean before and after initialisation. Spring uses it to create the proxies for `@Transactional`, `@Async` and AOP.
+
+### How do you run code at start-up?
+
+`ApplicationRunner` or `CommandLineRunner`, or an `@EventListener(ApplicationReadyEvent.class)`.
+
+### What are Spring events?
+
+One bean publishes an object with `ApplicationEventPublisher`; others listen with `@EventListener`. They run in the same thread by default. `@TransactionalEventListener` waits until the transaction has committed, which suits sending an email.
+
+### `@Value` vs `@ConfigurationProperties`?
+
+`@Value` reads one setting. `@ConfigurationProperties` maps a whole group to a class or record, and checks it with `@Validated`.
+
+### In what order does Boot read settings?
+
+Later sources win: `application.yml`, then the profile file, then environment variables, then command-line arguments. `SPRING_DATASOURCE_URL` sets `spring.datasource.url`.
+
+### What is a starter?
+
+A dependency that brings a set of libraries that work together, such as `spring-boot-starter-web`. The parent POM fixes their versions.
+
+### How do you switch off one auto-configuration?
+
+`@SpringBootApplication(exclude = DataSourceAutoConfiguration.class)`. Run with `--debug` to see which ones applied and why.
+
+### `@Async`: how does it work, and where does it fail?
+
+The method runs on another thread and returns `void` or a `CompletableFuture`. It needs `@EnableAsync`, does nothing when called from the same class, and does not carry over the transaction.
+
+### How do you schedule a job?
+
+`@Scheduled(cron = "0 0 2 * * *")` with `@EnableScheduling`.
+
+!!! warning "Trap"
+
+    With three instances, the job runs three times. Use a lock such as ShedLock, or Quartz with a database.
+
+### How does `@Cacheable` work?
+
+A proxy looks in the cache first and calls the method only on a miss. `@CacheEvict` removes and `@CachePut` updates. Like every proxy feature, it is skipped for calls inside the same class.
+
+### What is Spring Batch for?
+
+Large jobs with no user waiting: read, process, write in chunks, for example 1,000 rows per transaction. A **job** has **steps**; a step has a reader, processor and writer. It records progress, so a failed job can restart where it stopped.
+
+## AOP in detail
+
+### Aspect, join point, pointcut, advice, weaving?
+
+The **aspect** is the class with the shared behaviour. A **join point** is a place where it could run; in Spring, always a method call. A **pointcut** picks some of them. **Advice** is the code that runs. **Weaving** links them, at run time through a proxy.
+
+### Which kinds of advice are there?
+
+`@Before`, `@AfterReturning`, `@AfterThrowing`, `@After` (always, like finally) and `@Around`, which can change the arguments and result, or skip the call.
+
+### What is a cross-cutting concern?
+
+Work that many classes need but that is not their main job: logging, security, transactions, timing.
+
+### JDK proxy vs CGLIB proxy?
+
+A JDK proxy implements the bean's interfaces. CGLIB makes a subclass, so it cannot override final classes or methods. Spring Boot uses CGLIB by default.
+
+## Data access
+
+### What does JdbcTemplate do for you?
+
+Opens and closes everything, turns `SQLException` into clear unchecked exceptions, and maps rows with a `RowMapper`. In new code, `JdbcClient` offers the same with a simpler style.
+
+### What is `DataAccessException`?
+
+The parent of Spring's database exceptions, such as `DuplicateKeyException`. They are the same for every database and unchecked, so you catch only what you can handle.
+
+### Programmatic vs declarative transactions?
+
+Declarative is `@Transactional`: clear, and right almost always. Programmatic is `TransactionTemplate`: useful when only part of a method should be in the transaction.
+
+### Spring vs EJB?
+
+EJB needs an application server and gives transactions, security and pooling through it. Spring gives the same to plain classes in any Java process. New projects rarely choose EJB.
+
+## Security in detail
+
+### How does Spring Security handle a request?
+
+A chain of servlet filters runs before your controller. One reads the login data, an `AuthenticationManager` checks it, and the result is stored in the `SecurityContext`. A later filter checks the access rules.
+
+### How do you configure it now?
+
+With a `SecurityFilterChain` bean. `WebSecurityConfigurerAdapter`, seen in most old notes, was removed in Spring Security 6.
+
+```java
+@Bean
+SecurityFilterChain api(HttpSecurity http) throws Exception {
+    return http.authorizeHttpRequests(a -> a
+                    .requestMatchers("/public/**").permitAll()
+                    .requestMatchers("/admin/**").hasRole("ADMIN")
+                    .anyRequest().authenticated())
+            .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
+            .build();
+}
+```
+
+### `hasRole` vs `hasAuthority`?
+
+`hasRole("ADMIN")` checks for `ROLE_ADMIN`; `hasAuthority("ADMIN")` checks for exactly `ADMIN`. Mixing them up is a common cause of a 403.
+
+### What is CSRF, and when can you turn the protection off?
+
+Another site makes the user's browser send a request with their cookie. Spring adds a secret token to stop it. You can turn it off for an API that uses only a bearer token in a header and no cookies.
+
+### 401 vs 403?
+
+401: we do not know who you are. 403: we know, and you may not do this.
+
+## Asked in real interviews
+
+### What happens when a Spring Boot application starts?
+
+`SpringApplication.run` reads the settings, creates the application context, scans for components, applies auto-configuration, creates the singleton beans, and starts the embedded server. Then the start-up runners run.
+
+### How do you change the port or the embedded server?
+
+`server.port=9090`; `0` picks a free one. To use Jetty, exclude the Tomcat starter and add the Jetty starter.
+
+### How do you turn on HTTPS in Spring Boot?
+
+Set `server.ssl.key-store`, its password and type, or use an SSL bundle. In production, HTTPS usually ends at the load balancer.
+
+### What does DevTools do, and is it safe in production?
+
+It restarts the app when classes change. It is switched off when you run a packaged jar, and you mark it `developmentOnly` or `optional`, so it is not shipped.
+
+### Two libraries need different versions of the same jar. What do you do?
+
+Look with `mvn dependency:tree`. Maven takes the version nearest to your project. Fix the version in `dependencyManagement`, or exclude the wrong one. `NoSuchMethodError` at run time is the typical sign.
+
+### Why is singleton the default scope?
+
+Most beans keep no state, so one instance is enough and saves memory and time.
+
+### Request vs session scope?
+
+One bean per HTTP request, or one per user session. To inject either into a singleton, Spring puts a proxy in between.
+
+### What do `ModelAndView`, `ViewResolver` and `BindingResult` do?
+
+`ModelAndView` holds the data and the page name. `ViewResolver` turns the name into a template. `BindingResult` holds validation errors, and must come directly after the validated parameter.
+
+### How do you accept and return only JSON?
+
+`@PostMapping(consumes = "application/json", produces = "application/json")`. Other formats get 415 or 406.
+
+### How do you return a file for download?
+
+A `ResponseEntity<Resource>` with `Content-Disposition: attachment; filename="report.pdf"` and the right content type. For large files, stream it or use a pre-signed URL.
+
+### How do you add your own Actuator endpoint?
+
+A bean with `@Endpoint(id = "build")` and a method marked `@ReadOperation`. For a health check, implement `HealthIndicator`.
+
+### How do you implement single sign-on?
+
+Use OpenID Connect with a provider such as Keycloak, Entra ID or Okta. In Boot: the OAuth2 client starter plus the client id, secret and issuer. The user signs in once and every app trusts that provider.
+
+### What kinds of token are there?
+
+Access token: short-lived, sent with each call. Refresh token: gets a new access token. ID token: says who the user is, for the client only. Tokens are either readable (JWT) or opaque, which the server must look up.
+
+### Spring MVC vs Jersey?
+
+Jersey implements the Jakarta REST standard (`@Path`, `@GET`). Spring MVC has its own annotations. In a Spring project, use MVC.
+
+### Can you use JPA with MongoDB?
+
+Not in the usual way. Use Spring Data MongoDB with `@Document` and `MongoRepository`; the style is alike, but it is not JPA.

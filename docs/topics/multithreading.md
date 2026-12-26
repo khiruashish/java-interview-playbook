@@ -216,3 +216,97 @@ A scoped value is immutable and disappears when its block ends, so it cannot lea
 ## Programs to practise
 
 Producer-consumer in three versions, odd-even printing, deadlock and its fix, read-write cache, semaphore limit, barrier rounds. Write each from memory, then compare with the [Java file](../practice/concurrency.md).
+
+## More questions
+
+### Process vs thread?
+
+A process has its own memory. Threads of one process share the heap, but each has its own stack. Threads are cheaper to create and can share data easily, which is also the danger.
+
+### Why use several threads, and when not to?
+
+To stay responsive while something waits, and to use all CPU cores. Do not add them for short work: creating and switching threads can cost more than you gain. Separate processes are safer when one failure must not affect the rest.
+
+### What is a context switch?
+
+The CPU saves one thread's state and loads another's. With too many threads the machine spends its time switching instead of working. This is one reason to use a pool.
+
+### What are latency and throughput?
+
+Latency is the time one task takes; throughput is the number of tasks per second. Splitting one task over cores improves latency. Running many tasks in a pool improves throughput.
+
+### What is Amdahl's law?
+
+The part of a task that cannot run in parallel limits the gain. If 10% is serial, no number of cores makes it more than 10 times faster.
+
+### Time slicing vs pre-emptive scheduling?
+
+With time slicing, each thread gets a short turn. With pre-emption, a thread with higher priority takes over at once. The operating system decides, so do not depend on either.
+
+### Can one thread run a static synchronized method while another runs an instance one?
+
+Yes. They lock different objects: the class and the instance. So they do not protect the same data from each other.
+
+### What does reentrant mean?
+
+A thread that holds a lock can take it again, so one synchronized method can call another on the same object. `ReentrantLock` counts, and needs one `unlock` for each `lock`.
+
+### What does a fair lock do?
+
+`new ReentrantLock(true)` serves the thread that waited longest. It prevents starvation but lowers throughput, so the default is unfair.
+
+### How do you check whether the current thread holds a lock?
+
+`Thread.holdsLock(obj)` for a monitor, `lock.isHeldByCurrentThread()` for a ReentrantLock.
+
+### What is a BlockingQueue?
+
+A queue whose `put` waits when it is full and whose `take` waits when it is empty. It is the simplest producer-consumer. Give it a limit, or a fast producer can fill the memory.
+
+### What is a FutureTask?
+
+A task that is both a `Runnable` and a `Future`. You can give it to a thread and read the result later. Executors use it inside.
+
+### What does `Future.get()` do, and what is the risk?
+
+It blocks until the result is ready. Always pass a timeout: `get(2, TimeUnit.SECONDS)`. A failure in the task arrives as `ExecutionException`; the real cause is in `getCause()`.
+
+### Which concurrent collections should you know?
+
+`ConcurrentHashMap`, `ConcurrentSkipListMap` (sorted), `CopyOnWriteArrayList` (many reads, few writes), `ConcurrentLinkedQueue`, and the blocking queues.
+
+### Is `if (!map.containsKey(k)) map.put(k, v)` safe on a ConcurrentHashMap?
+
+No. Another thread can act between the two calls. Use one atomic method: `putIfAbsent` or `computeIfAbsent`.
+
+### What is busy waiting?
+
+Looping until a condition is true, which burns CPU. Use a latch, a condition or a queue. If the wait is extremely short, add `Thread.onSpinWait()` to the loop.
+
+### What is a shutdown hook?
+
+A thread the JVM runs on a normal exit or on SIGTERM: `Runtime.getRuntime().addShutdownHook(…)`. It does not run after `kill -9` or a crash. In Spring, use `@PreDestroy` instead.
+
+### How do you make sure `main` finishes last?
+
+Call `join()` on each thread, or close the executor, which waits for its tasks.
+
+### Why are `sleep` and `yield` static?
+
+They always act on the current thread. Calling `other.sleep(100)` pauses you, not the other thread.
+
+### How do you make a class thread-safe?
+
+In this order: share nothing, make it immutable, use a concurrent class, and only then use locks. Document which lock protects which field.
+
+### How do you handle an exception in a pool thread?
+
+With `execute`, set an `UncaughtExceptionHandler` in the thread factory. With `submit`, call `get()`. In a scheduled task, catch everything: one exception silently cancels all later runs.
+
+### `scheduleAtFixedRate` vs `scheduleWithFixedDelay`?
+
+Fixed rate starts every N seconds, counted from start to start. Fixed delay waits N seconds after the last run ended. Runs of one task never overlap.
+
+### What is false sharing?
+
+Two threads change different fields that sit on the same CPU cache line, so the cores keep invalidating each other's cache. It matters only in very hot code.

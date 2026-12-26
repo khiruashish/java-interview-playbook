@@ -125,3 +125,93 @@ Delivery: every build *could* go live, and a person decides. Deployment: it goes
 ### `git fetch` vs `git pull`?
 
 `fetch` downloads. `pull` downloads, then merges or rebases into your branch.
+
+## JavaScript in detail
+
+Results marked *(tested)* were run in Node.
+
+### `==` vs `===`?
+
+`==` converts types first, so `0 == ''` is true. `===` does not. `null == undefined` is true but `null === undefined` is false *(tested)*. Use `===`.
+
+### What is a closure?
+
+A function that remembers the variables around it. With `var` in a loop, all callbacks see the last value: `3, 3, 3`. With `let`, each round has its own: `0, 1, 2` *(tested)*.
+
+### What does `this` refer to?
+
+In a method call, the object before the dot. Take the method out of the object and `this` is lost. `call`, `apply` and `bind` set it. Arrow functions use the `this` of the place where they were written.
+
+### What is hoisting?
+
+`var` exists from the start of the function with the value undefined. `let` and `const` cannot be used before their line: `ReferenceError` *(tested)*.
+
+### `null` vs `undefined`?
+
+`undefined`: never set. `null`: set to "nothing" on purpose. `typeof null` is `"object"`, an old mistake that stays.
+
+### `||` vs `??`?
+
+`||` replaces any falsy value, so `0 || 5` is 5. `??` replaces only null and undefined, so `0 ?? 5` is 0 *(tested)*.
+
+### Shallow vs deep copy?
+
+`{...obj}` copies one level; nested objects are shared. `structuredClone(obj)` copies everything.
+
+### `Promise.all` vs `allSettled` vs `race` vs `any`?
+
+`all` fails if one fails. `allSettled` waits for every result. `race` takes the first to finish, good or bad. `any` takes the first success.
+
+### Why does `[10, 9, 1].sort()` give `[1, 10, 9]`?
+
+It sorts as text *(tested)*. Use `sort((a, b) => a - b)`. `sort` also changes the array itself; `toSorted` does not.
+
+### `map` vs `forEach`?
+
+`map` returns a new array. `forEach` returns nothing.
+
+### What is event delegation?
+
+One listener on the parent handles clicks from all children, because events bubble up. Good for long lists.
+
+### `localStorage` vs `sessionStorage` vs cookies?
+
+`localStorage` stays, `sessionStorage` lasts until the tab closes, and cookies are sent with every request. Keep login tokens in an `HttpOnly` cookie, because scripts can read the other two.
+
+### TypeScript: `interface` vs `type`? `any` vs `unknown`?
+
+Both describe shapes; `type` can also name unions such as `'on' | 'off'`. `any` switches the checks off; `unknown` makes you check before use.
+
+### Default vs named export?
+
+A file has at most one default export, and the importer picks its name. Named exports are imported by name, which makes renaming and searching safer.
+
+## React in detail
+
+### What are the rules of hooks?
+
+Call them only at the top level of a component or another hook, never in a condition or loop. React matches them by order.
+
+### What is a custom hook?
+
+A function starting with `use` that shares logic between components, such as `useDebounce`. It shares the code, not the state.
+
+### Controlled vs uncontrolled input?
+
+Controlled: React state holds the value. Uncontrolled: the DOM holds it and you read it with a ref. Controlled is better for checks while typing.
+
+### What is `useRef` for?
+
+A reference to a DOM element, or a value that stays between renders without causing one, such as a timer id.
+
+### What is lifting state up?
+
+When two components need the same state, move it to their nearest shared parent.
+
+### When does a React component re-render?
+
+When its state or a context it uses changes, or its parent re-renders. A changed prop alone is not the cause: the parent had to render to change it.
+
+### What is a stale closure in `useEffect`?
+
+The effect uses values from the render that created it. If you leave something out of the dependency list, it keeps seeing the old value. Follow the lint rule.

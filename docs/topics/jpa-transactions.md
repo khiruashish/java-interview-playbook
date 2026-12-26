@@ -110,3 +110,41 @@ XA/two-phase commit (JTA) is possible but slow and fragile. Usually better: one 
 ### A query is slow. What do you do?
 
 Get the SQL and its real execution plan; check N+1; select only the columns needed; index the filter and join columns; paginate; refresh statistics; then consider caching.
+
+## Spring Data JPA
+
+### How do derived query methods work?
+
+Spring builds the query from the name: `findByStatusAndCreatedAfter(…)`. The names are checked at start-up. When a name gets long, use `@Query`.
+
+### `@Query` with JPQL or native SQL?
+
+JPQL uses entity names and works on any database. Add `nativeQuery = true` for database features such as window functions.
+
+### Interface projection vs DTO projection?
+
+Both load only the columns you need. An interface with getters is quick to write. A record in the query (`select new …`) is explicit and faster to process than whole entities.
+
+### How do you build a search with optional filters?
+
+`Specification` objects combined with `and`, Querydsl, or a query with `(:name is null or e.name = :name)` for one or two filters.
+
+### What does `save()` do?
+
+It calls `persist` for a new entity and `merge` for one with an id. For a loaded entity inside a transaction, you do not need `save` at all.
+
+!!! warning "Trap"
+
+    If you set the id yourself, Spring Data thinks the entity exists and runs a SELECT first. Implement `Persistable` or add `@Version`.
+
+### How do you fill in "created by" and "created at"?
+
+`@CreatedDate`, `@LastModifiedDate` and `@CreatedBy` with `@EnableJpaAuditing`. For a full history of changes, use Hibernate Envers.
+
+### What does `@Transactional(readOnly = true)` give you?
+
+Hibernate skips dirty checking, so it uses less memory and time, and the call can go to a read replica.
+
+### How do you change the schema safely?
+
+With Flyway or Liquibase scripts in Git. For no downtime: add the new column, write both, move the data, read the new one, and drop the old one in a later release.
