@@ -1,14 +1,16 @@
 # Hibernate in depth
 
-Start with [JPA, Hibernate and transactions](jpa-transactions.md): N+1, lazy loading, cascade, transactions. This page covers Hibernate itself. Statements marked *(tested)* were run on Hibernate 7.1 with an H2 database.
+Start with [JPA, Hibernate and transactions](jpa-transactions.md): N+1, lazy loading, cascade, transactions. This page covers Hibernate itself. Statements marked *(tested)* were run on Hibernate 7.1 or 7.4 with an H2 database.
+
+The examples run on Java 25, Spring Boot 4.2 (Spring 7.1), Jakarta Persistence 3.2 and Hibernate 7.4 with an H2 database, unless they start with "not run". Common imports are left out. `mvc(…)`, `call(…)`, `db(…)`, `statements(…)`, `sql()`, `repo(…)`, `connect(…)` and `url()` are short set-up methods from [Helper.java](https://github.com/khiruashish/java-interview-playbook/blob/main/tools/libs/helper/playbook/Helper.java).
 
 ## Main objects
 
-### SessionFactory vs Session?
+### `SessionFactory` and `Session` vs `EntityManagerFactory` and `EntityManager`?
 
-`SessionFactory` is created once, is thread-safe, and holds the mappings and second-level cache. `Session` is short-lived, one per transaction or request. In JPA they are `EntityManagerFactory` and `EntityManager`.
+They are the same two things under Hibernate's names and the Jakarta standard's names. The factory is created once, is thread-safe, and holds the mappings and second-level cache. The session, or entity manager, is short-lived: one per transaction or request. Write new code against the `jakarta.persistence` types.
 
-### Is Session thread-safe?
+### Is `Session` or `EntityManager` thread-safe?
 
 No. Never share one between threads. Some study notes say "not thread-safe" and then explain it as "any number of threads can access it simultaneously", which is the opposite.
 
@@ -24,7 +26,7 @@ No. Never share one between threads. Some study notes say "not thread-safe" and 
 
 ### `find`/`get` vs `getReference`/`load`?
 
-`find` returns the entity, or null. `getReference` returns a proxy without a query, and throws `ObjectNotFoundException` when you first use it if the row is missing *(tested)*. Use it to set a foreign key without loading the parent.
+`find` returns the entity, or null. `getReference` returns a proxy without a query, and throws `EntityNotFoundException` when you first use it if the row is missing *(tested)*. Use it to set a foreign key without loading the parent.
 
 !!! warning "Trap"
 
@@ -136,7 +138,7 @@ Use a business key such as an ISBN, or compare ids and return a constant hash co
 
 ### `JOIN FETCH` with pagination?
 
-Hibernate reads every row and pages in memory, with warning `HHH90003004` *(tested)*. Fetch one page of ids first, then the entities. Fetching two `List` collections at once throws `MultipleBagFetchException`.
+It depends on the version. Hibernate 7.1 read every row and paged in memory, with warning `HHH90003004`; 7.4 limits the parents in a subquery *(both tested)*. On older versions, fetch one page of ids first, then the entities. Fetching two `List` collections at once throws `MultipleBagFetchException`.
 
 ### What does the query cache store?
 
@@ -171,6 +173,10 @@ Spring Boot keeps the session open while the response is written, which hides N+
 | `HibernateTemplate` | Spring Data repositories |
 | `save`, `update`, `load` | `persist`, `merge`, `getReference` |
 | `createCriteria`, `createSQLQuery` | `CriteriaBuilder`, `createNativeQuery` |
+| `persistence.xml` only | `PersistenceConfiguration` in Java (Jakarta Persistence 3.2) |
+| `begin`, `commit`, `rollback` by hand | `runInTransaction`, `callInTransaction` (3.2), or `@Transactional` |
+
+In December 2026 the stable versions are Jakarta Persistence 3.2 and Hibernate 7.4. Persistence 4.0 and Hibernate 8 are not final yet; [4.0](https://jakarta.ee/specifications/persistence/4.0/) plans a stateless `EntityAgent` beside the `EntityManager`.
 
 Source for removed methods: the [Hibernate 7 migration guide](https://docs.hibernate.org/orm/7.0/migration-guide/).
 
@@ -255,3 +261,7 @@ Add `hibernate-jcache` and a provider such as Ehcache, switch it on with `hibern
 ### Why code against JPA rather than Hibernate?
 
 JPA is the standard, so you can change the provider and the code is familiar to everyone. Use Hibernate's own features where they really help.
+
+### How do you migrate old Hibernate code to Jakarta Persistence?
+
+First make the old version clean, then change `javax.persistence` to `jakarta.persistence` in one step, with OpenRewrite. Replace `Session` with `EntityManager`, `save` with `persist`, `update` with `merge`, and the old Criteria with JPQL or `CriteriaBuilder`. Then compare the SQL and the schema. Every library must move at the same time.

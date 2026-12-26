@@ -2,6 +2,8 @@
 
 More on Hibernate itself is in [Hibernate in depth](hibernate.md).
 
+The examples run on Java 25, Spring Boot 4.2 (Spring 7.1), Jakarta Persistence 3.2 and Hibernate 7.4 with an H2 database, unless they start with "not run". Common imports are left out. `mvc(…)`, `call(…)`, `db(…)`, `statements(…)`, `sql()`, `repo(…)`, `connect(…)` and `url()` are short set-up methods from [Helper.java](https://github.com/khiruashish/java-interview-playbook/blob/main/tools/libs/helper/playbook/Helper.java).
+
 ### JPA vs Hibernate vs Spring Data JPA?
 
 JPA is the specification, Hibernate implements it, and Spring Data JPA generates repositories on top.
@@ -24,7 +26,7 @@ One query loads N parents, then each parent's lazy collection runs another query
 
 !!! warning "Trap"
 
-    Switching to EAGER does not fix it. `JOIN FETCH` on a collection plus pagination makes Hibernate page in memory; page the ids first.
+    Switching to EAGER does not fix it. Before Hibernate 7.4, `JOIN FETCH` on a collection plus pagination was done in memory; page the ids first.
 
 ### LAZY vs EAGER?
 

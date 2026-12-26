@@ -1,6 +1,8 @@
 # Servlets and JSP
 
-Low priority. New projects rarely use JSP, but Spring MVC runs on servlets, and older bank systems still have both. Learn the first section; skim the second. No code here was run.
+Low priority. New projects rarely use JSP, but Spring MVC runs on servlets, and older bank systems still have both. Learn the first section; skim the second.
+
+The servlet examples run on the Spring test classes and Tomcat 11 libraries. The JSP pages were not run. Common imports are left out.
 
 ## Servlets (still useful)
 

@@ -1,6 +1,8 @@
 # REST APIs with Spring
 
-Building and designing web APIs. Status codes, PUT vs PATCH, and `@PathVariable` are in [Spring and Spring Boot](spring.md#web-and-rest). The code on this page was not run.
+Building and designing web APIs. Status codes, PUT vs PATCH, and `@PathVariable` are in [Spring and Spring Boot](spring.md#web-and-rest).
+
+The examples run on Java 25, Spring Boot 4.2 (Spring 7.1), Jakarta Persistence 3.2 and Hibernate 7.4 with an H2 database, unless they start with "not run". Common imports are left out. `mvc(…)`, `call(…)`, `db(…)`, `statements(…)`, `connect(…)` and `url()` are short set-up methods from [Helper.java](https://github.com/khiruashish/java-interview-playbook/blob/main/tools/libs/helper/playbook/Helper.java).
 
 ## Design
 

@@ -1,6 +1,8 @@
 # JDBC and networking
 
-JDBC sits under Hibernate and Spring Data, so interviewers still ask how it works. The database examples on this page were not run.
+JDBC sits under Hibernate and Spring Data, so interviewers still ask how it works.
+
+The examples run on Java 25, Spring Boot 4.2 (Spring 7.1), Jakarta Persistence 3.2 and Hibernate 7.4 with an H2 database, unless they start with "not run". Common imports are left out. `mvc(…)`, `call(…)`, `db(…)`, `statements(…)`, `connect(…)` and `url()` are short set-up methods from [Helper.java](https://github.com/khiruashish/java-interview-playbook/blob/main/tools/libs/helper/playbook/Helper.java).
 
 ## JDBC
 

@@ -46,6 +46,6 @@ These were used by heading or in part. Some details in them may be missing here.
 ## What was tested
 
 - The seven Java programs run on every change to this site: 184 checks.
-- Angular samples were built and tested on version 22.3, and Hibernate behaviour marked *(tested)* on version 7.1.
+- Angular samples were built and tested on version 22.3, and Hibernate behaviour marked *(tested)* on version 7.1 or 7.4. The Hibernate and JPA examples use the Jakarta Persistence 3.2 API and run on Hibernate 7.4 with Spring Boot 4.2.
 - The Oracle scripts ran on Oracle Free 23ai.
 - Spring, REST, JDBC, Docker, Jenkins and AWS samples were **not** run.

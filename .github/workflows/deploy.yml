@@ -22,6 +22,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+          cache: maven
+          cache-dependency-path: tools/libs/pom.xml
       - name: Run the Java checks
         working-directory: code/java
         run: for f in *.java; do java "$f"; done

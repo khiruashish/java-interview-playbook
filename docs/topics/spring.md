@@ -2,6 +2,8 @@
 
 Say which version you used. Spring Boot 3 needs Java 17+ and moved from `javax.*` to `jakarta.*`; Spring Boot 4 builds on Spring Framework 7.
 
+The examples run on Java 25, Spring Boot 4.2 (Spring 7.1), Jakarta Persistence 3.2 and Hibernate 7.4 with an H2 database, unless they start with "not run". Common imports are left out. `mvc(…)`, `call(…)`, `db(…)`, `statements(…)`, `connect(…)` and `url()` are short set-up methods from [Helper.java](https://github.com/khiruashish/java-interview-playbook/blob/main/tools/libs/helper/playbook/Helper.java).
+
 ## Core
 
 ### IoC vs DI?
@@ -128,7 +130,7 @@ class ApiExceptionHandler {
 }
 ```
 
-Two fixes to your 2025 version: it returned `ex.getMessage()` for 500s, which can leak SQL or internal details, and it used 404 for an id of 0 or less, which is invalid input: 400. Also note that a plain `Exception` handler catches Spring's own exceptions (405, 415...) and turns them into 500s; extend `ResponseEntityExceptionHandler` to keep the right codes.
+Two mistakes seen in older examples: they return `ex.getMessage()` for 500s, which can leak SQL or internal details, and they use 404 for an id of 0 or less, which is invalid input: 400. Also note that a plain `Exception` handler catches Spring's own exceptions (405, 415...) and turns them into 500s; extend `ResponseEntityExceptionHandler` to keep the right codes.
 
 ### Filter vs Interceptor vs AOP?
 
@@ -198,8 +200,6 @@ Unit: JUnit + Mockito, no Spring. Slice: `@WebMvcTest` or `@DataJpaTest` loads o
 `try (var mocked = Mockito.mockStatic(Util.class))`. Better: wrap the call in a small bean, or inject a `Clock` in place of `LocalDate.now()`.
 
 ## More on the container
-
-The code in the sections below was not run.
 
 ### What are the main parts of the Spring Framework?
 
