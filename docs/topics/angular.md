@@ -2,6 +2,8 @@
 
 Many question lists online date from Angular 13 or earlier. The current version is 22, so this page gives today's answer first. The larger code samples come from a project that was built and tested on Angular 22.3; one-line snippets were not all run.
 
+In the examples, the part after `// try it` is a small test, and `// prints` shows its output. `render(…)` creates a component in that test; `page.text`, `page.click()`, `page.type()` and `page.set()` read it, click, type and change an input. Imports are left out. Blocks marked "not run" were not tested.
+
 ## What changed since older notes
 
 | Notes | Now |

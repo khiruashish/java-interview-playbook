@@ -1,6 +1,6 @@
 # Docker, Git and CI/CD
 
-Kubernetes, Dockerfile and rollback basics are in [Front end and DevOps](frontend-devops.md#docker-kubernetes-cicd). The commands and files on this page were not run.
+Kubernetes, Dockerfile and rollback basics are in [Front end and DevOps](frontend-devops.md#docker-kubernetes-cicd). The Git examples with `# prints` were run; the Docker, Kubernetes, Jenkins and workflow files were not.
 
 ## Docker
 

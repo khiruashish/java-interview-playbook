@@ -27,4 +27,6 @@ Every push to `main` runs the Java checks, builds the site and publishes it to G
 
 `docs/topics/` holds the short answers. `details/` holds the example and explanation for each question, matched by its heading, and the site build puts them together.
 
-`python3 tools/check_examples.py [topic]` runs every Java example (Java 25) and compares its output with the `// prints` comments. Blocks that start with `// not run` are skipped.
+`python3 tools/check_examples.py [topic]` runs the Java, SQL, JavaScript and Git examples and compares their output with the `prints` comments. It needs Java 25, Maven, Node and Git. Blocks that start with `// not run` are skipped. The libraries (Spring Boot 4.2, Hibernate 7.4, H2) are listed in `tools/libs/pom.xml`.
+
+`python3 tools/angular/check.py <Angular project>` does the same for the Angular examples. It is not part of the GitHub workflow.

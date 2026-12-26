@@ -89,3 +89,4 @@ button .pb-face--back .pb-topic { color: #ff9b66; }
 
 /* Example sections: same size as normal text on phones and close to it on desktop. */
 .md-typeset details.example { font-size: .74rem; }
+.md-typeset details.example pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }

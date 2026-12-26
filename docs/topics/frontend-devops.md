@@ -1,5 +1,7 @@
 # Front end and DevOps
 
+The JavaScript examples and the Git examples with "prints" comments were run in Node and Git. The React, TypeScript, Docker and Kubernetes samples were not.
+
 ## JavaScript
 
 ### `var`, `let`, `const`?

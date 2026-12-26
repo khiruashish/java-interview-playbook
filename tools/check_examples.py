@@ -1,8 +1,9 @@
-"""Runs the Java and SQL examples in details/*.md and compares the output with the "// prints" and "-- prints" comments.
+"""Runs the Java, SQL, JavaScript and Git examples in details/*.md and compares the output with their "prints" comments.
 
 python3 tools/check_examples.py [topic ...]
-Needs Java 25 and Maven. A block that starts with "// not run" or "-- not run" is skipped.
+Needs Java 25, Maven, Node and Git. A block that starts with "// not run" or "-- not run" is skipped.
 SQL runs on H2 in Oracle mode with the sample tables in SqlRunner.java.
+A bash block runs only if it has a "# prints" comment, in an empty folder with its own Git settings.
 """
 import os
 import re
@@ -70,7 +71,7 @@ import org.springframework.transaction.support.*;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 """
-PRINTS = re.compile(r"(?://|--) prints ?(.*)$", re.M)
+PRINTS = re.compile(r"(?://|--|#) prints ?(.*)$", re.M)
 
 
 def source(code):
@@ -111,6 +112,25 @@ def run(job):
         return f"{topic}: {question}\n  expected {want}\n  got      {got}\n  {done.stderr[:900]}"
 
 
+def run_script(job):
+    topic, question, code, language = job
+    with tempfile.TemporaryDirectory() as folder:
+        settings = Path(folder, "gitconfig")
+        settings.write_text("[user]\n name = Demo\n email = demo@example.com\n[init]\n defaultBranch = main\n[advice]\n detachedHead = false\n")
+        work = Path(folder, "work")
+        work.mkdir()
+        env = {**os.environ, "GIT_CONFIG_GLOBAL": str(settings), "GIT_CONFIG_NOSYSTEM": "1", "NO_COLOR": "1", "GIT_EDITOR": "true"}
+        command = ["node", "--input-type=module", "-e", code] if language == "js" else ["bash", "-e", "-c", code]
+        try:
+            done = subprocess.run(command, capture_output=True, text=True, timeout=40, cwd=work, encoding="utf-8", env=env)
+        except subprocess.TimeoutExpired:
+            return f"{topic}: {question}\n  timed out"
+    want = [x.rstrip() for x in PRINTS.findall(code)]
+    got = [x.rstrip() for x in done.stdout.splitlines()]
+    if done.returncode or want != got:
+        return f"{topic}: {question}\n  expected {want}\n  got      {got}\n  {done.stderr[:900]}"
+
+
 def run_sql(jobs):
     """All SQL blocks in one Java process, each on its own database."""
     with tempfile.TemporaryDirectory() as folder:
@@ -131,7 +151,7 @@ def run_sql(jobs):
 def main():
     global classpath
     wanted = sys.argv[1:]
-    jobs, sql = [], []
+    jobs, sql, scripts = [], [], []
     for file in sorted((ROOT / "details").glob("*.md")):
         if wanted and file.stem not in wanted:
             continue
@@ -139,15 +159,19 @@ def main():
             for code in re.findall(r"```java\n(.*?)```", part, re.S):
                 if not code.startswith("// not run"):
                     jobs.append((file.stem, part.split("\n", 1)[0], code))
+            question = part.split("\n", 1)[0]
+            for language, code in re.findall(r"```(js|bash)\n(.*?)```", part, re.S):
+                if not code.startswith("// not run") and (language == "js" or "# prints" in code):
+                    scripts.append((file.stem, question, code, language))
             if file.stem == "sql-oracle":
                 for code in re.findall(r"```sql\n(.*?)```", part, re.S):
                     if not code.startswith("-- not run"):
                         sql.append((file.stem, part.split("\n", 1)[0], code))
     classpath = library_classpath() if sql or any(j[0] in WITH_LIBS for j in jobs) else ""
     with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as pool:
-        failed = [x for x in pool.map(run, jobs) if x]
+        failed = [x for x in [*pool.map(run, jobs), *pool.map(run_script, scripts)] if x]
     failed += run_sql(sql) if sql else []
-    jobs += sql
+    jobs += sql + scripts
     print("\n".join(failed))
     print(f"{len(jobs) - len(failed)} of {len(jobs)} examples passed")
     sys.exit(bool(failed))

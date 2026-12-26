@@ -25,6 +25,26 @@ def on_pre_build(config):
     cards.clear()
 
 
+COMMENT = {**dict.fromkeys(("java", "ts", "js", "jsx", "groovy"), "//"), "sql": "--", **dict.fromkeys(("bash", "yaml", "dockerfile"), "#")}
+
+
+def fit_code(body, width=78):
+    """Puts the comment of a long line on a line of its own: results below the code, other notes above it."""
+    out, mark = [], None
+    for line in body.split("\n"):
+        if line.startswith("```"):
+            mark = COMMENT.get(line[3:].strip()) if mark is None else None
+        elif mark and len(line) > width:
+            found = re.match(rf"^(\s*)(\S.*?)\s+({mark} .*)$", line)
+            if found and not found[2].startswith(mark):
+                space, code, note = found.groups()
+                pair = [space + code, space + note]
+                out += pair if note.startswith(mark + " prints") else pair[::-1]
+                continue
+        out.append(line)
+    return "\n".join(out)
+
+
 def add_details(markdown, page, config):
     """Puts details/<topic>.md under the matching questions as sections that open on click."""
     name = os.path.basename(page.file.src_uri)
@@ -44,7 +64,7 @@ def add_details(markdown, page, config):
         question = section.split("\n", 1)[0].removeprefix("### ").strip()
         body = details.pop(question, None) if section.startswith("### ") else None
         if body:
-            section = section.rstrip() + '\n\n??? example "Example and explanation"\n\n' + indent(body, "    ") + "\n\n"
+            section = section.rstrip() + '\n\n??? example "Example and explanation"\n\n' + indent(fit_code(body), "    ") + "\n\n"
         out.append(section)
     if details:
         raise PluginError(f"details/{name}: no such question: {list(details)}")

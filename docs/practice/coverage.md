@@ -46,6 +46,9 @@ These were used by heading or in part. Some details in them may be missing here.
 ## What was tested
 
 - The seven Java programs run on every change to this site: 184 checks.
-- Angular samples were built and tested on version 22.3, and Hibernate behaviour marked *(tested)* on version 7.1 or 7.4. The Hibernate and JPA examples use the Jakarta Persistence 3.2 API and run on Hibernate 7.4 with Spring Boot 4.2.
+- Every question has an "Example and explanation". About 580 of these examples run on every change, and their output is compared with the text: Java 25, Spring Boot 4.2, Hibernate 7.4 on H2, Tomcat 11, JavaScript in Node, and Git.
+- The SQL examples run on H2 in Oracle mode, which is close to Oracle but not the same.
+- 72 Angular examples were built and tested on version 22.3, but not on every change, and Hibernate behaviour marked *(tested)* on version 7.1 or 7.4. The Hibernate and JPA examples use the Jakarta Persistence 3.2 API and run on Hibernate 7.4 with Spring Boot 4.2.
 - The Oracle scripts ran on Oracle Free 23ai.
-- Spring, REST, JDBC, Docker, Jenkins and AWS samples were **not** run.
+- **Not** run: Kafka, Spring Cloud, React, TypeScript, JSP, PL/SQL examples in the question pages, Docker, Kubernetes, Jenkins and AWS samples, and every block that starts with "not run".
+- The sample answers for behavioural questions are invented. Use your own stories.
