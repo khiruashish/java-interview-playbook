@@ -2,6 +2,18 @@
 
 Runnable scripts for all of this are in [`../oracle`](../oracle/index.md).
 
+The examples run on H2 in Oracle mode, not on Oracle itself, unless they start with "not run". They use these two small tables:
+
+| emp.id | name | dept_id | salary | hired | manager_id |
+|---|---|---|---|---|---|
+| 1 | Asha | 10 | 24000 | 2019-01-10 | |
+| 2 | Ravi | 10 | 17000 | 2020-03-01 | 1 |
+| 3 | Li | 20 | 17000 | 2021-06-15 | 1 |
+| 4 | Omar | 20 | 14000 | 2022-02-20 | 3 |
+| 5 | Eva | | 9000 | 2023-09-05 | 1 |
+
+`dept` holds 10 Sales, 20 IT and 30 HR.
+
 ## Queries
 
 ### Order of execution?
@@ -18,7 +30,7 @@ WHERE filters rows before grouping; HAVING filters groups after. Put a condition
 
 !!! warning "Trap"
 
-    Your 2025 notes use `ROW_NUMBER`. With 24000, 17000, 17000, 14000 it returns 17000 as "third highest"; the right answer is 14000.
+    Older notes use `ROW_NUMBER`. With 24000, 17000, 17000, 14000 it returns 17000 as "third highest"; the right answer is 14000.
 
 ### Find and delete duplicates?
 

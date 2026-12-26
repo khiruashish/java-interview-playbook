@@ -78,4 +78,69 @@ public class Helper {
         var r = mvc.perform(request).andReturn().getResponse();
         return (r.getStatus() + " " + r.getContentAsString()).trim();
     }
+
+    /** A real Tomcat with one web application. Give it servlets with @WebServlet, filters (for every URL), listeners and error pages. */
+    public static Site site(Object... parts) { return new Site(parts); }
+
+    /** Answers are "status body", or "status address" for a redirect. Cookies are kept between calls, as in a browser. */
+    public static final class Site implements AutoCloseable {
+        private final org.apache.catalina.startup.Tomcat tomcat = new org.apache.catalina.startup.Tomcat();
+        private final java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder().cookieHandler(new java.net.CookieManager()).build();
+        private java.net.http.HttpHeaders headers;
+
+        private Site(Object... parts) {
+            try {
+                tomcat.setBaseDir(java.nio.file.Files.createTempDirectory("site").toString());
+                tomcat.setPort(0);
+                tomcat.getConnector();
+                var ctx = (org.apache.catalina.core.StandardContext) tomcat.addContext("", null);
+                int n = 0;
+                for (Object part : parts) {
+                    String name = "part" + n++;
+                    if (part instanceof jakarta.servlet.Servlet servlet) {
+                        var info = servlet.getClass().getAnnotation(jakarta.servlet.annotation.WebServlet.class);
+                        var wrapper = org.apache.catalina.startup.Tomcat.addServlet(ctx, name, servlet);
+                        wrapper.setAsyncSupported(true);
+                        wrapper.setLoadOnStartup(info.loadOnStartup());
+                        for (var param : info.initParams()) wrapper.addInitParameter(param.name(), param.value());
+                        for (String url : info.value()) ctx.addServletMappingDecoded(url, name);
+                        for (String url : info.urlPatterns()) ctx.addServletMappingDecoded(url, name);
+                    } else if (part instanceof jakarta.servlet.Filter filter) {
+                        var def = new org.apache.tomcat.util.descriptor.web.FilterDef();
+                        def.setFilterName(name); def.setFilter(filter); def.setAsyncSupported("true"); ctx.addFilterDef(def);
+                        var map = new org.apache.tomcat.util.descriptor.web.FilterMap();
+                        map.setFilterName(name); map.addURLPattern("/*"); ctx.addFilterMap(map);
+                    } else if (part instanceof org.apache.tomcat.util.descriptor.web.ErrorPage page) {
+                        ctx.addErrorPage(page);
+                    } else if (part instanceof jakarta.servlet.ServletContextListener || part instanceof jakarta.servlet.http.HttpSessionListener) {
+                        ctx.addApplicationLifecycleListener(part);
+                    } else {
+                        ctx.addApplicationEventListener(part);
+                    }
+                }
+                tomcat.start();
+            } catch (Exception e) { throw new IllegalStateException(e); }
+        }
+
+        public String get(String path) { return send(path, "GET", ""); }
+        public String post(String path, String form) { return send(path, "POST", form); }
+        /** A header of the last answer, or null. */
+        public String header(String name) { return headers.firstValue(name).orElse(null); }
+
+        private String send(String path, String method, String form) {
+            try {
+                var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://localhost:" + tomcat.getConnector().getLocalPort() + path))
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .method(method, java.net.http.HttpRequest.BodyPublishers.ofString(form)).build();
+                var answer = client.send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+                headers = answer.headers();
+                String body = answer.body().startsWith("<!doctype") ? "" : answer.body().strip();
+                return (answer.statusCode() + " " + headers.firstValue("Location").orElse(body)).strip();
+            } catch (Exception e) { throw new IllegalStateException(e); }
+        }
+
+        @Override public void close() {
+            try { tomcat.stop(); tomcat.destroy(); client.shutdownNow(); } catch (Exception e) { throw new IllegalStateException(e); }
+        }
+    }
 }
